@@ -1,0 +1,407 @@
+{
+  "info": {
+    "_postman_id": "b4fd78d8-7b0b-4a9a-a3b7-4bf56f1c6bf9",
+    "name": "Blue Resilience API (v1)",
+    "description": "REST API for Blue Resilience OS — map, rankings, operations, reporting\n\nSource of truth: blue-resilience-api/docs/openapi.yaml",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "token", "value": "test-token", "type": "string" },
+    { "key": "campaignId", "value": "", "type": "string" },
+    { "key": "interventionId", "value": "", "type": "string" },
+    { "key": "assignmentId", "value": "", "type": "string" },
+    { "key": "reportId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "description": "Public endpoints (no auth).",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Healthcheck."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Map",
+      "description": "Map endpoints (GeoJSON). Requires Bearer JWT.",
+      "item": [
+        {
+          "name": "GET /v1/map",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/map?bbox=-1,-1,1,1&window=weekly",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "map"],
+              "query": [
+                { "key": "bbox", "value": "-1,-1,1,1", "description": "minLon,minLat,maxLon,maxLat" },
+                { "key": "window", "value": "weekly", "description": "daily|weekly|monthly" },
+                { "key": "resolution", "value": "", "disabled": true },
+                { "key": "layer", "value": "", "disabled": true }
+              ]
+            },
+            "description": "Returns map cells as GeoJSON FeatureCollection. ABAC applies (regions_allowed)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rankings",
+      "description": "Rankings endpoints. Requires Bearer JWT.",
+      "item": [
+        {
+          "name": "GET /v1/rankings",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/rankings?limit=10&type=cells",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "rankings"],
+              "query": [
+                { "key": "region", "value": "", "disabled": true },
+                { "key": "limit", "value": "10" },
+                { "key": "type", "value": "cells", "description": "cells|regions|portfolio" }
+              ]
+            },
+            "description": "Get rankings (cells, regions, portfolio). ABAC applies."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ops",
+      "description": "Operations (campaigns, interventions, assignments). Requires Bearer JWT.",
+      "item": [
+        {
+          "name": "Campaigns",
+          "item": [
+            {
+              "name": "GET /v1/ops/campaigns",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/campaigns",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "campaigns"]
+                },
+                "description": "List campaigns for the authenticated tenant."
+              }
+            },
+            {
+              "name": "POST /v1/ops/campaigns",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+                  { "key": "Content-Type", "value": "application/json", "type": "text" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"objectives\": \"Reduce coastal litter hotspots\",\n  \"zones\": [\"8928308280fffff\", \"8928308280bffff\"],\n  \"start_date\": \"2026-01-01T00:00:00Z\",\n  \"end_date\": \"2026-02-01T00:00:00Z\",\n  \"status\": \"draft\"\n}\n",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/campaigns",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "campaigns"]
+                },
+                "description": "Create campaign (CreateCampaignInput). The API assigns tenant_id from JWT."
+              }
+            },
+            {
+              "name": "GET /v1/ops/campaigns/:id",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/campaigns/{{campaignId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "campaigns", "{{campaignId}}"]
+                },
+                "description": "Get campaign by id."
+              }
+            },
+            {
+              "name": "PATCH /v1/ops/campaigns/:id",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+                  { "key": "Content-Type", "value": "application/json", "type": "text" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"active\"\n}\n",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/campaigns/{{campaignId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "campaigns", "{{campaignId}}"]
+                },
+                "description": "Update campaign (UpdateCampaignInput)."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interventions",
+          "item": [
+            {
+              "name": "GET /v1/ops/interventions",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/interventions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "interventions"],
+                  "query": [
+                    { "key": "campaign_id", "value": "", "disabled": true },
+                    { "key": "status", "value": "", "disabled": true }
+                  ]
+                },
+                "description": "List interventions. Optional filters: campaign_id, status."
+              }
+            },
+            {
+              "name": "POST /v1/ops/interventions",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+                  { "key": "Content-Type", "value": "application/json", "type": "text" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"campaign_id\": \"{{campaignId}}\",\n  \"type\": \"cleanup\",\n  \"provider\": \"provider-1\",\n  \"budget\": 5000,\n  \"h3_ids\": [\"8928308280fffff\", \"8928308280bffff\"],\n  \"status\": \"draft\"\n}\n",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/interventions",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "interventions"]
+                },
+                "description": "Create intervention (CreateInterventionInput). Publishes intervention_created event to SQS (if configured)."
+              }
+            },
+            {
+              "name": "GET /v1/ops/interventions/:id",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/interventions/{{interventionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "interventions", "{{interventionId}}"]
+                },
+                "description": "Get intervention by id."
+              }
+            },
+            {
+              "name": "PATCH /v1/ops/interventions/:id",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+                  { "key": "Content-Type", "value": "application/json", "type": "text" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"active\"\n}\n",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/interventions/{{interventionId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "interventions", "{{interventionId}}"]
+                },
+                "description": "Update intervention (UpdateInterventionInput). Publishes intervention_updated event to SQS (if configured)."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assignments",
+          "item": [
+            {
+              "name": "GET /v1/ops/assignments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/assignments",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "assignments"],
+                  "query": [
+                    { "key": "intervention_id", "value": "", "disabled": true }
+                  ]
+                },
+                "description": "List assignments. Optional filter: intervention_id."
+              }
+            },
+            {
+              "name": "POST /v1/ops/assignments",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+                  { "key": "Content-Type", "value": "application/json", "type": "text" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"intervention_id\": \"{{interventionId}}\",\n  \"assignee_id\": \"user-1\",\n  \"team_id\": \"team-1\",\n  \"role\": \"lead\",\n  \"status\": \"pending\"\n}\n",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/assignments",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "assignments"]
+                },
+                "description": "Create assignment (CreateAssignmentInput)."
+              }
+            },
+            {
+              "name": "GET /v1/ops/assignments/:id",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/assignments/{{assignmentId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "assignments", "{{assignmentId}}"]
+                },
+                "description": "Get assignment by id."
+              }
+            },
+            {
+              "name": "PATCH /v1/ops/assignments/:id",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+                  { "key": "Content-Type", "value": "application/json", "type": "text" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"completed\"\n}\n",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/v1/ops/assignments/{{assignmentId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["v1", "ops", "assignments", "{{assignmentId}}"]
+                },
+                "description": "Update assignment (UpdateAssignmentInput)."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reporting",
+      "description": "Reporting endpoints. Requires Bearer JWT.\n\nFlow: POST creates report job (pending) and returns report_id; client polls GET /v1/reporting/:id; download URL available when status=completed.",
+      "item": [
+        {
+          "name": "GET /v1/reporting",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reporting",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "reporting"]
+            },
+            "description": "List reports for tenant."
+          }
+        },
+        {
+          "name": "POST /v1/reporting",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"national_regional\",\n  \"params\": {\n    \"region_id\": \"R1\",\n    \"date_from\": \"2026-01-01\",\n    \"date_to\": \"2026-02-01\",\n    \"campaign_id\": \"{{campaignId}}\"\n  }\n}\n",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/reporting",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "reporting"]
+            },
+            "description": "Request report generation (CreateReportInput). Returns { report_id }."
+          }
+        },
+        {
+          "name": "GET /v1/reporting/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reporting/{{reportId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "reporting", "{{reportId}}"]
+            },
+            "description": "Get report status and metadata."
+          }
+        },
+        {
+          "name": "GET /v1/reporting/:id/download",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/reporting/{{reportId}}/download",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "reporting", "{{reportId}}", "download"]
+            },
+            "description": "Get presigned S3 URL when report status is completed. Returns 409 if pending/failed."
+          }
+        }
+      ]
+    }
+  ]
+}
+

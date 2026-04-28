@@ -1,0 +1,581 @@
+openapi: 3.0.3
+info:
+  title: Blue Resilience API
+  description: REST API for Blue Resilience OS — map, rankings, operations, reporting
+  version: 1.0.0
+
+servers:
+  - url: /v1
+    description: API v1
+
+security:
+  - bearerAuth: []
+
+paths:
+  /map:
+    get:
+      summary: Get map cells (GeoJSON)
+      description: Returns map cells as GeoJSON FeatureCollection. Filter by bbox and time window. ABAC applies (regions_allowed).
+      operationId: getMapCells
+      parameters:
+        - name: bbox
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "-1,-1,1,1"
+          description: minLon,minLat,maxLon,maxLat
+        - name: window
+          in: query
+          schema:
+            type: string
+            enum: [daily, weekly, monthly]
+            default: weekly
+        - name: resolution
+          in: query
+          schema:
+            type: integer
+        - name: layer
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: GeoJSON FeatureCollection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeoJSONFeatureCollection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /rankings:
+    get:
+      summary: Get rankings (cells, regions, portfolio)
+      operationId: getRankings
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [cells, regions, portfolio]
+            default: cells
+      responses:
+        '200':
+          description: List of ranking items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RankingItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /ops/campaigns:
+    get:
+      summary: List campaigns
+      operationId: listCampaigns
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Campaign'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Create campaign
+      operationId: createCampaign
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCampaignInput'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /ops/campaigns/{id}:
+    get:
+      summary: Get campaign by ID
+      operationId: getCampaignById
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      summary: Update campaign
+      operationId: updateCampaign
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCampaignInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campaign'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ops/interventions:
+    get:
+      summary: List interventions
+      operationId: listInterventions
+      parameters:
+        - name: campaign_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Intervention'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Create intervention
+      operationId: createIntervention
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInterventionInput'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intervention'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ops/interventions/{id}:
+    get:
+      summary: Get intervention by ID
+      operationId: getInterventionById
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intervention'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      summary: Update intervention
+      operationId: updateIntervention
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInterventionInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Intervention'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ops/assignments:
+    get:
+      summary: List assignments
+      operationId: listAssignments
+      parameters:
+        - name: intervention_id
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Assignment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Create assignment
+      operationId: createAssignment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssignmentInput'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ops/assignments/{id}:
+    get:
+      summary: Get assignment by ID
+      operationId: getAssignmentById
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      summary: Update assignment
+      operationId: updateAssignment
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssignmentInput'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /reporting:
+    get:
+      summary: List reports
+      operationId: listReports
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReportRecord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      summary: Request report generation
+      description: Creates a report job (pending), publishes to SQS, returns report_id. Client polls status and uses download when completed.
+      operationId: createReport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReportInput'
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  report_id:
+                    type: string
+                    format: uuid
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /reporting/{id}:
+    get:
+      summary: Get report by ID
+      operationId: getReportById
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRecord'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /reporting/{id}/download:
+    get:
+      summary: Get signed download URL
+      description: Returns presigned S3 URL when report status is completed. 409 if pending/failed.
+      operationId: getReportDownloadUrl
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  url:
+                    type: string
+                    format: uri
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Report not ready for download
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  status:
+                    type: string
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT from Auth Service (M2); data filtered by ABAC (tenant, regions_allowed).
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+
+  schemas:
+    GeoJSONFeatureCollection:
+      type: object
+      required: [type, features]
+      properties:
+        type:
+          const: FeatureCollection
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeoJSONFeature'
+    GeoJSONFeature:
+      type: object
+      required: [type, geometry, properties]
+      properties:
+        type:
+          const: Feature
+        geometry:
+          type: object
+          properties:
+            type:
+              type: string
+            coordinates:
+              type: array
+        properties:
+          type: object
+    RankingItem:
+      type: object
+      properties:
+        h3_id:
+          type: string
+        region:
+          type: string
+        score:
+          type: number
+    Campaign:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string }
+        objectives: { type: string }
+        zones: { type: array }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CreateCampaignInput:
+      type: object
+      properties:
+        objectives: { type: string }
+        zones: { type: array }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        status: { type: string }
+    UpdateCampaignInput:
+      type: object
+      properties:
+        objectives: { type: string }
+        zones: { type: array }
+        start_date: { type: string, format: date-time }
+        end_date: { type: string, format: date-time }
+        status: { type: string }
+    Intervention:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        campaign_id: { type: string, format: uuid }
+        tenant_id: { type: string }
+        type: { type: string }
+        provider: { type: string }
+        budget: { type: number }
+        h3_ids: { type: array, items: { type: string } }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CreateInterventionInput:
+      type: object
+      required: [campaign_id, type, h3_ids]
+      properties:
+        campaign_id: { type: string, format: uuid }
+        type: { type: string }
+        provider: { type: string }
+        budget: { type: number }
+        h3_ids: { type: array, items: { type: string } }
+        status: { type: string }
+    UpdateInterventionInput:
+      type: object
+      properties:
+        type: { type: string }
+        provider: { type: string }
+        budget: { type: number }
+        h3_ids: { type: array, items: { type: string } }
+        status: { type: string }
+    Assignment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        intervention_id: { type: string, format: uuid }
+        assignee_id: { type: string }
+        team_id: { type: string }
+        role: { type: string }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+    CreateAssignmentInput:
+      type: object
+      required: [intervention_id]
+      properties:
+        intervention_id: { type: string, format: uuid }
+        assignee_id: { type: string }
+        team_id: { type: string }
+        role: { type: string }
+        status: { type: string }
+    UpdateAssignmentInput:
+      type: object
+      properties:
+        status: { type: string }
+    ReportRecord:
+      type: object
+      properties:
+        report_id: { type: string, format: uuid }
+        tenant_id: { type: string }
+        type: { type: string }
+        status: { type: string, enum: [pending, processing, completed, failed] }
+        params: { type: object }
+        s3_path: { type: string }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time }
+    CreateReportInput:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string }
+        params: { type: object }
